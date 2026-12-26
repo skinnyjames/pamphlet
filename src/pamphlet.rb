@@ -22,13 +22,6 @@ module Pamphlet
       control || (@control ||= Control.new(center, zoom: zoom))
     end
 
-    def before_updated
-      if map_control.center_changed
-        map_control.update_bounds!
-        map_control.center_changed = false
-      end
-    end
-
     def on_resize(canvas)
       map_control.resize(canvas)
     end

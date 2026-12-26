@@ -6,11 +6,12 @@ module Pamphlet
     template <<~EOF
     [template]
       empty {
-        @drag="drag"
         @wheel="wheel"
         @mousedown="mousedown"
         @mousemove="mousemove"
-        @taprelease="end_drag"
+        @tapdown="touch"
+        @pinchin="pinch"
+        @pinchout="pinch"
       }
     EOF
 
@@ -65,6 +66,49 @@ module Pamphlet
       return unless @drag_start
 
       event.left.down ? drag(event) : end_drag
+    end
+
+    def touch(event)
+      @finger = event.input.touch
+      return if lifted?
+      return end_drag if @finger.count > 1
+      return if @spread # one finger left over from a pinch
+
+      drag(event)
+    end
+
+    def pinch(event)
+      @finger = event.input.touch
+
+      # finger two, measured from finger one, as a fraction of the window's width
+      width = map_control.bounds_size.size.x
+      dx = event.pinch.pos.x * width
+      dy = event.pinch.pos.y * width
+      spread = Math.sqrt(dx ** 2 + dy ** 2)
+      return if spread.zero?
+
+      @spread ||= spread
+      ratio = spread / @spread
+      return if ratio < 1.4 && ratio > 0.7
+
+      # one zoom level is twice the distance
+      middle = Point.new(event.pos.x + dx / 2.0, event.pos.y + dy / 2.0)
+      map_control.zoom_around(middle, zoom + (ratio > 1 ? 1 : -1))
+      @spread *= ratio > 1 ? 2.0 : 0.5
+    end
+
+    def lifted?
+      return true if @finger.count.zero?
+
+      [:none, :released, :swipe_left, :swipe_right, :swipe_up, :swipe_down].include?(@finger.type)
+    end
+
+    def finish_touch
+      return if @finger.nil? || !lifted?
+
+      end_drag
+      @finger = nil
+      @spread = nil
     end
 
     def drag(event)
@@ -170,6 +214,8 @@ module Pamphlet
     end
 
     def render(canvas)
+      finish_touch
+
       return yield(canvas) if tile_bounds.nil?
 
       collection = tile_bounds.collection(zoom)

@@ -18,7 +18,7 @@ module Pamphlet
 
     def center=(value)
       @center = value
-      @center_changed = true
+      update_bounds! if bounds_size
     end
 
     def zoom=(value)
