@@ -59,7 +59,7 @@ module Pamphlet
     end
 
     def mousedown(event)
-      drag(event) if event.left.down && !@drag_start
+      drag(event) if event.left.clicked && !@drag_start
     end
 
     def mousemove(event)
